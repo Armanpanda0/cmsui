@@ -1,0 +1,156 @@
+.custom-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+.custom-modal {
+  width: 750px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  padding: 20px;
+  color: #fff;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+  animation: zoomIn 0.3s ease;
+}
+
+@keyframes zoomIn {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* HEADER */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.avatar {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.badge {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.active {
+  background: #4caf50;
+}
+
+.inactive {
+  background: #f44336;
+}
+
+/* BODY */
+.modal-body {
+  margin-top: 20px;
+}
+
+.section {
+  margin-bottom: 20px;
+}
+
+.section h5 {
+  border-left: 4px solid #00c6ff;
+  padding-left: 10px;
+  margin-bottom: 10px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.grid p {
+  background: rgba(255,255,255,0.1);
+  padding: 8px;
+  border-radius: 8px;
+}
+
+/* BUTTONS */
+.view-btn {
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  border: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: white;
+  transition: 0.2s;
+}
+
+.view-btn:hover {
+  transform: scale(1.1);
+}
+
+.close-btn {
+  background: red;
+  border: none;
+  color: white;
+  padding: 5px 10px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* TABS */
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.1);
+  color: white;
+  transition: 0.3s;
+}
+
+.tab:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.active-tab {
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  font-weight: bold;
+}
+
+.tab-content {
+  animation: fadeIn 0.3s ease;
+}
+.loading-box {
+  text-align: center;
+  padding: 30px;
+  font-size: 16px;
+  opacity: 0.8;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
