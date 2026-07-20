@@ -1,195 +1,241 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./login.css";
 
-const Login = () => {
+// ================= LAMP STATE PRESETS =================
+
+const lampStates = [
+  {
+    lamp: "OFF",
+    themeColor: "#2a2c30",
+    themeGlowRGB: "42, 44, 48",
+    shadeColor: "#2c2c2c",
+    bulbColor: "#1a1a1a",
+    lightOpacity: 0,
+    btnBg: "#2a2c30",
+    btnText: "#888",
+    faceAwake: false,
+  },
+  {
+    lamp: "ON",
+    themeColor: "#22c55e",
+    themeGlowRGB: "34, 197, 94",
+    shadeColor: "#6c8c73",
+    bulbColor: "#e6ffe6",
+    lightOpacity: 0.15,
+    btnBg: "#22c55e",
+    btnText: "#fff",
+    faceAwake: true,
+  },
+  {
+    lamp: "OFF",
+    themeColor: "#2a2c30",
+    themeGlowRGB: "42, 44, 48",
+    shadeColor: "#2c2c2c",
+    bulbColor: "#1a1a1a",
+    lightOpacity: 0,
+    btnBg: "#2a2c30",
+    btnText: "#888",
+    faceAwake: false,
+  },
+  {
+    lamp: "ON",
+    themeColor: "#f97316",
+    themeGlowRGB: "249, 115, 22",
+    shadeColor: "#947463",
+    bulbColor: "#fff0e6",
+    lightOpacity: 0.15,
+    btnBg: "#f97316",
+    btnText: "#fff",
+    faceAwake: true,
+  },
+];
+
+const LampLogin = () => {
+
   const navigate = useNavigate();
+
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
+  const [stateIndex, setStateIndex] = useState(0);
+  const [isPulling, setIsPulling] = useState(false);
+
+  const current = lampStates[stateIndex];
+  const isLit = current.lamp === "ON";
+
+  const toggleLamp = () => {
+
+    setIsPulling(true);
+    setTimeout(() => setIsPulling(false), 150);
+
+    setStateIndex((prev) => (prev + 1) % lampStates.length);
+  };
+
   const handleLogin = (e) => {
+
     e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      setError("Please fill in all fields.");
-      return;
-    }
-    // Simulate login logic (replace with actual authentication)
+
     if (username === "admin" && password === "123") {
       navigate("/dashboard");
     } else {
-      setError("Invalid username or password.");
+      setError("Invalid username or password");
     }
+
   };
 
   return (
-    <>
-      <style>{`
-        .login-body {
-          margin: 0;
-          padding: 0;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          min-height: 100vh;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-          perspective: 1000px;
-        }
 
-        .login-box {
-          background: rgba(255, 255, 255, 0.15);
-          border-radius: 20px;
-          padding: 40px;
-          box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-          backdrop-filter: blur(15px);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          width: 100%;
-          max-width: 400px;
-          animation: fadeInUp 1s ease-out;
-        }
+    <div
+      className="page"
+      style={{
+        "--theme-color": current.themeColor,
+        "--theme-glow-rgb": current.themeGlowRGB,
+        "--shade-color": current.shadeColor,
+        "--bulb-color": current.bulbColor,
+        "--light-opacity": current.lightOpacity,
+        "--btn-bg": current.btnBg,
+        "--btn-text-color": current.btnText,
+      }}
+    >
 
-        @keyframes fadeInUp {
-          0% {
-            opacity: 0;
-            transform: translateY(30px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
+      <div className="container">
 
-        .title {
-          text-align: center;
-          color: #fff;
-          margin-bottom: 30px;
-          font-size: 28px;
-          font-weight: bold;
-        }
+        {/* LAMP SECTION */}
 
-        .inputBox {
-          position: relative;
-          margin-bottom: 25px;
-        }
+        <div className="lamp-section">
 
-        .inputBox input {
-          width: 100%;
-          padding: 15px 15px 15px 45px;
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          border-radius: 10px;
-          color: #fff;
-          font-size: 16px;
-          outline: none;
-          transition: all 0.3s ease;
-        }
+          <div className="lamp-ambient-glow"></div>
 
-        .inputBox input::placeholder {
-          color: rgba(255, 255, 255, 0.7);
-        }
+          <svg
+            className="lamp-svg"
+            viewBox="0 0 300 450"
+            xmlns="http://www.w3.org/2000/svg"
+          >
 
-        .inputBox input:focus {
-          border-color: #ffeb3b;
-          box-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
-        }
+            <defs>
+              <linearGradient id="lightConeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+              </linearGradient>
+              <clipPath id="mouthClip">
+                <path d="M 125 155 Q 150 190 175 155 Z" />
+              </clipPath>
+            </defs>
 
-        .inputBox .icon {
-          position: absolute;
-          left: 15px;
-          top: 50%;
-          transform: translateY(-50%);
-          color: rgba(255, 255, 255, 0.7);
-          font-size: 18px;
-        }
+            <polygon
+              points="90,180 210,180 320,450 -20,450"
+              fill="url(#lightConeGrad)"
+              className="light-cone"
+            />
 
-        .error {
-          color: #ff6b6b;
-          font-size: 14px;
-          margin-bottom: 15px;
-          text-align: center;
-        }
+            <ellipse cx="150" cy="400" rx="60" ry="15" fill="#151515" />
+            <ellipse cx="150" cy="395" rx="60" ry="15" fill="#3a3c40" />
 
-        .submitBtn {
-          width: 100%;
-          padding: 15px;
-          background: linear-gradient(45deg, #ffeb3b, #ff9800);
-          color: #333;
-          border: none;
-          border-radius: 10px;
-          font-size: 16px;
-          font-weight: bold;
-          cursor: pointer;
-          transition: all 0.3s ease;
-        }
+            <rect x="140" y="180" width="20" height="220" fill="#2a2c30" />
+            <rect x="142" y="180" width="8" height="220" fill="#4a4c50" />
 
-        .submitBtn:hover {
-          background: linear-gradient(45deg, #fff176, #ffb74d);
-          transform: translateY(-2px);
-          box-shadow: 0 5px 15px rgba(255, 235, 59, 0.4);
-        }
+            <ellipse cx="150" cy="175" rx="90" ry="20" className="shade-inner" />
 
-        .forgotPassword {
-          text-align: center;
-          margin-top: 15px;
-        }
-
-        .forgotPassword a {
-          color: #ffeb3b;
-          text-decoration: none;
-          font-size: 14px;
-        }
-
-        .forgotPassword a:hover {
-          text-decoration: underline;
-        }
-
-        @media (max-width: 480px) {
-          .login-box {
-            padding: 30px 20px;
-            margin: 20px;
-          }
-          .title {
-            font-size: 24px;
-          }
-        }
-      `}</style>
-
-      <div className="login-body">
-        <div className="login-box">
-          <h2 className="title">Welcome Back</h2>
-          {error && <div className="error">{error}</div>}
-          <form onSubmit={handleLogin}>
-            <div className="inputBox">
-              <span className="icon">👤</span>
-              <input
-                type="text"
-                placeholder="Username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
+            <g
+              className="pull-string-group"
+              onClick={toggleLamp}
+              style={{
+                transform: isPulling ? "translateY(15px)" : "translateY(0)",
+              }}
+            >
+              <line x1="105" y1="180" x2="105" y2="280" stroke="#555" strokeWidth="3" />
+              <line
+                x1="105"
+                y1="280"
+                x2="105"
+                y2="310"
+                stroke="#888"
+                strokeWidth="6"
+                strokeLinecap="round"
+                className="string-handle"
               />
-            </div>
-            <div className="inputBox">
-              <span className="icon">🔒</span>
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <button type="submit" className="submitBtn">
-              Login
-            </button>
-          </form>
-          <div className="forgotPassword">
-            <a href="#">Forgot Password?</a>
-          </div>
+            </g>
+
+            <path
+              d="M 95 60 Q 150 45 205 60 L 240 175 Q 150 195 60 175 Z"
+              className="shade-main"
+            />
+
+            <g className="face-sleep" style={{ opacity: isLit ? 0 : 1 }}>
+              <path d="M 115 130 Q 125 140 135 130" stroke="#111" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <path d="M 165 130 Q 175 140 185 130" stroke="#111" strokeWidth="4" fill="none" strokeLinecap="round" />
+            </g>
+
+            <g className="face-awake" style={{ opacity: isLit ? 1 : 0 }}>
+              <path d="M 115 130 Q 125 115 135 130" stroke="#111" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <path d="M 165 130 Q 175 115 185 130" stroke="#111" strokeWidth="4" fill="none" strokeLinecap="round" />
+              <g>
+                <path d="M 125 155 Q 150 190 175 155 Z" fill="#111" />
+                <path
+                  d="M 140 165 Q 150 190 160 165 Z"
+                  fill="#f87171"
+                  clipPath="url(#mouthClip)"
+                />
+              </g>
+            </g>
+
+          </svg>
+
         </div>
+
+        {/* LOGIN SECTION */}
+
+        <div className="login-section">
+
+          <div className="login-card">
+
+            <h2>Welcome Back</h2>
+
+            {error && <p className="error">{error}</p>}
+
+            <form onSubmit={handleLogin}>
+
+              <div className="input-group">
+                <label>Username</label>
+                <input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter your username"
+                />
+              </div>
+
+              <div className="input-group">
+                <label>Password</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                />
+              </div>
+
+              <button type="submit" className="login-btn">
+                Login
+              </button>
+
+            </form>
+
+            <a href="#" className="forgot-pass" onClick={(e) => e.preventDefault()}>
+              Forgot Password?
+            </a>
+
+          </div>
+
+        </div>
+
       </div>
-    </>
+
+    </div>
+
   );
+
 };
 
-export default Login;
+export default LampLogin;
