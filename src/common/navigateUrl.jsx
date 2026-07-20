@@ -3,6 +3,7 @@ import Login from "../component/login/login";
 import { useEffect } from "react";
 import Dashboard from "../component/dashboardPage/dashboard";
 import ContractEmployee from "../component/contract/ContractEmployee";
+import EmployeeAddEdit from "../component/contract/EmployeeAddEdit";
 
 
 function AppRoutes() {
@@ -29,6 +30,8 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
          <Route path="/dashboard" element={<Dashboard />} />
          <Route path="/contract" element={<ContractEmployee />} />
+         <Route path="/employee-addEdit" element={<EmployeeAddEdit />} />
+         
       </Routes>
 
     </>

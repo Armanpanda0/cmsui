@@ -20,3 +20,18 @@ export const getContractEmpList = async () => {
         throw error;
     }
 };
+export const deleteContractEmployee = async (contractEmpId) => {
+    try {
+        await axios.delete(
+            `${API_URL}api/contractEmp/delete/${contractEmpId}`,
+            {
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+    } catch (error) {
+        console.error("Error deleting contract employee", error);
+        throw error;
+    }
+};
