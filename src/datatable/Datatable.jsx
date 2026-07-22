@@ -1,13 +1,13 @@
+// Datatable.jsx
 import React, { useState, useMemo, useEffect } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import './Datatable.css'; // Import custom CSS
+import './Datatable.css'; // UNCOMMENT THIS LINE
 
 const Datatable = ({ columns, data, innerColumns }) => {
     const [filterText, setFilterText] = useState('');
     const [currentPage, setCurrentPage] = useState(1);
     const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [itemsPerPage, setItemsPerPage] = useState(8);
-  
 
     const handleSort = (column) => {
         let direction = 'asc';
@@ -35,14 +35,6 @@ const Datatable = ({ columns, data, innerColumns }) => {
         return sortableData;
     }, [data, sortConfig]);
 
-    // const filteredData = useMemo(() => {
-    //     return sortedData.filter(item =>
-    //         columns.some(column =>
-    //             column.selector(item).toString().toLowerCase().includes(filterText.toLowerCase())
-    //         )
-    //     );
-    // }, [filterText, sortedData, columns]);
-
     const filteredData = useMemo(() => {
         return sortedData.filter(item =>
             columns.some(column => {
@@ -66,37 +58,18 @@ const Datatable = ({ columns, data, innerColumns }) => {
 
     const handleItemsPerPageChange = (e) => {
         setItemsPerPage(Number(e.target.value));
-        setCurrentPage(1); // Reset to the first page when changing the number of items per page
+        setCurrentPage(1);
     };
 
     useEffect(() => {
-        // Reset to first page when filterText changes
         setCurrentPage(1);
     }, [filterText]);
 
-    // const renderPagination = () => {
-    //     const pages = [];
-    //     for (let i = 1; i <= totalPages; i++) {
-    //         pages.push(
-    //             <button
-    //                 key={i}
-    //                 onClick={() => handlePageChange(i)}
-    //                 className={`btn btn-sm ${currentPage === i ? 'btn-active-page-no' : 'btn-outline-primary'} mx-1`}
-    //             >
-    //                 {i}
-    //             </button>
-    //         );
-    //     }
-
-    //     const startEntry = (currentPage - 1) * itemsPerPage + 1;
-    //     const endEntry = Math.min(currentPage * itemsPerPage, filteredData.length);
-    //     const entriesInfo = `Showing ${startEntry} to ${endEntry} of ${filteredData.length} entries`;
-
     const renderPagination = () => {
         const pages = [];
-        const pageRangeDisplayed = 2; // Number of pages to show before and after the current page
-        const visiblePages = 5; // Number of pages to always show at start and end
-    
+        const pageRangeDisplayed = 2;
+        const visiblePages = 5;
+
         const addPageButton = (pageNumber) => {
             pages.push(
                 <button
@@ -108,47 +81,33 @@ const Datatable = ({ columns, data, innerColumns }) => {
                 </button>
             );
         };
-    
-        // Add the first page
-        if (totalPages > 0) {
-            addPageButton(1);
-        }
-    
-        // Add ellipsis after first page if necessary
+
+        if (totalPages > 0) addPageButton(1);
         if (currentPage > visiblePages) {
             pages.push(<span key="start-ellipsis" className="mx-1">...</span>);
         }
-    
-        // Add pages around the current page
-        for (let i = Math.max(currentPage - pageRangeDisplayed, 2); i <= Math.min(currentPage + pageRangeDisplayed, totalPages - 1); i++) {
+        for (let i = Math.max(currentPage - pageRangeDisplayed, 2); 
+             i <= Math.min(currentPage + pageRangeDisplayed, totalPages - 1); 
+             i++) {
             addPageButton(i);
         }
-    
-        // Add ellipsis before last page if necessary
         if (currentPage < totalPages - visiblePages + 1) {
             pages.push(<span key="end-ellipsis" className="mx-1">...</span>);
         }
-    
-        // Add the last page
-        if (totalPages > 1) {
-            addPageButton(totalPages);
-        }
-    
-        // Start and end entries information
+        if (totalPages > 1) addPageButton(totalPages);
+
         const startEntry = (currentPage - 1) * itemsPerPage + 1;
         const endEntry = Math.min(currentPage * itemsPerPage, filteredData.length);
         const entriesInfo = `Showing ${startEntry} to ${endEntry} of ${filteredData.length} entries`;
-    
-        // Return the pagination UI
-
 
         return (
-            <div className="d-flex justify-content-between align-items-center my-3">
-                <div>&nbsp;{entriesInfo}</div>
+            <div className="d-flex justify-content-between align-items-center my-3 flex-wrap">
+                <div className="text-muted small entries-info">{entriesInfo}</div>
                 <div className="pagination-buttons">
                     <button
                         onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
                         className="btn btn-sm btn-outline-secondary mx-1"
+                        disabled={currentPage === 1}
                     >
                         Prev
                     </button>
@@ -156,6 +115,7 @@ const Datatable = ({ columns, data, innerColumns }) => {
                     <button
                         onClick={() => handlePageChange(Math.min(currentPage + 1, totalPages))}
                         className="btn btn-sm btn-outline-secondary mx-1"
+                        disabled={currentPage === totalPages}
                     >
                         Next
                     </button>
@@ -166,163 +126,92 @@ const Datatable = ({ columns, data, innerColumns }) => {
 
     return (
         <div className="datatable-container">
-    <div className="d-flex justify-content-between mb-3">
-        <div className="d-flex align-items-center">
-            <label htmlFor="entries-per-page" className="me-2">Show:</label>
-            <select
-                id="entries-per-page"
-                className="form-select"
-                value={itemsPerPage}
-                onChange={handleItemsPerPageChange}
-            >
-                <option value={8}>8</option>
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={30}>30</option>
-                <option value={40}>40</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-                <option value={500}>500</option>
-            </select>
-        </div>
-
-        <div className="d-flex">
-            <input
-                type="text"
-                placeholder="Search"
-                className="form-control search-bar"
-                value={filterText}
-                onChange={e => setFilterText(e.target.value)}
-            />
-        </div>
-    </div>
-
-
-
-            <table className="table table-bordered table-hover">
-                <thead>
-                    <tr>
-                        {columns.map(column => (
-                            <th
-                                key={column.name}
-                                onClick={() => handleSort(column.selector)}
-                                className={`sortable-column ${sortConfig.key === column.selector ? sortConfig.direction : ''}`}
-                                style={{ width: column.width }}
-                            >
-                                {column.name}
-                                {sortConfig.key === column.selector && (
-                                    <span className={`sort-icon ${sortConfig.direction}`}></span>
-                                )}
-                            </th>
+            <div className="d-flex justify-content-between mb-3 flex-wrap">
+                <div className="d-flex align-items-center">
+                    <label htmlFor="entries-per-page" className="me-2 text-white">Show:</label>
+                    <select
+                        id="entries-per-page"
+                        className="form-select form-select-sm"
+                        value={itemsPerPage}
+                        onChange={handleItemsPerPageChange}
+                    >
+                        {[8, 10, 20, 30, 40, 50, 100].map(num => (
+                            <option key={num} value={num}>{num}</option>
                         ))}
-                    </tr>
-                </thead>
-                <tbody>
-  {paginatedData.length > 0 ? (
-    paginatedData.map((row, rowIndex) => (
-      <React.Fragment key={rowIndex}>
-        <tr
-          key={rowIndex}
-          style={{
-            backgroundColor: row.bgColor || (rowIndex % 2 === 0 ? '#ffffff' : '#f2f2f2'),
-          }}
-        >
-          {columns.map((column, colIndex) => (
-            <td
-              key={colIndex}
-              className={column.align || ''}
-              style={{
-                width: column.width,
-                backgroundColor:
-                  typeof column.bgColor === 'function'
-                    ? column.bgColor(row)
-                    : column.bgColor || 'inherit',
-              }}
-            >
-              {column.selector(row)}
-            </td>
-          ))}
-        </tr>
+                    </select>
+                </div>
 
-        {/* Only show inner table if row.nestedData is defined */}
-        {row.nestedData && (
-          <tr>
-            <td colSpan={columns.length}>
-              <div className="inner-table-width">
-                <table className="table table-bordered table-hover">
-                  <thead>
-                    <tr className="inner-sub-table-th">
-                      {innerColumns.map((innerColumn, colIndex) => (
-                        <th
-                          className="inner-sub-table-th"
-                          key={colIndex}
-                          style={{ width: innerColumn.width }}
-                        >
-                          {innerColumn.name}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {row.nestedData.map((nestedRow, nestedIndex) => (
-                      <tr key={nestedIndex} className="dataTableBorderedRow">
-                        {innerColumns.map((innerColumn, colIndex) => {
-                          if (innerColumn.rowSpan && nestedRow.rowSpan > 0) {
-                            return (
-                              <td
-                                key={colIndex}
-                                rowSpan={nestedRow.rowSpan}
-                                className={innerColumn.align || ''}
-                                style={{ backgroundColor: innerColumn.bgColor || 'inherit' }}
-                              >
-                                {innerColumn.selector(nestedRow)}
-                              </td>
-                            );
-                          } else if (
-                            innerColumn.name === 'Parameter Name' ||
-                            innerColumn.name === 'Parameter Value'
-                          ) {
-                            return (
-                              <td
-                                key={colIndex}
-                                className={innerColumn.align || ''}
-                                style={{ backgroundColor: innerColumn.bgColor || 'inherit' }}
-                              >
-                                {innerColumn.selector(nestedRow)}
-                              </td>
-                            );
-                          }
-                          return (
-                            <td
-                              key={colIndex}
-                              className={innerColumn.align || ''}
-                              style={{ backgroundColor: innerColumn.bgColor || 'inherit' }}
+                <div className="d-flex">
+                    <div className="search-wrapper">
+                        <i className="fas fa-search search-icon"></i>
+                        <input
+                            type="text"
+                            placeholder="Search..."
+                            className="form-control form-control-sm search-bar"
+                            value={filterText}
+                            onChange={e => setFilterText(e.target.value)}
+                        />
+                        {filterText && (
+                            <button 
+                                className="clear-search"
+                                onClick={() => setFilterText('')}
                             >
-                              {innerColumn.selector(nestedRow)}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </td>
-          </tr>
-        )}
-      </React.Fragment>
-    ))
-  ) : (
-    <tr>
-      <td colSpan={columns.length} className="text-center">
-        There are no records to display
-      </td>
-    </tr>
-  )}
-</tbody>
+                                ×
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
 
-            </table>
-            {renderPagination()}
+            <div className="table-responsive">
+                <table className="table table-bordered table-hover">
+                    <thead>
+                        <tr>
+                            {columns.map(column => (
+                                <th
+                                    key={column.name}
+                                    onClick={() => handleSort(column.selector)}
+                                    className={`sortable-column ${sortConfig.key === column.selector ? sortConfig.direction : ''}`}
+                                    style={{ width: column.width }}
+                                >
+                                    <div className="d-flex align-items-center justify-content-between">
+                                        <span>{column.name}</span>
+                                        {sortConfig.key === column.selector && (
+                                            <span className="sort-icon-container">
+                                                <i className={`fas fa-sort${sortConfig.direction === 'asc' ? '-up' : '-down'}`}></i>
+                                            </span>
+                                        )}
+                                    </div>
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {paginatedData.length > 0 ? (
+                            paginatedData.map((row, rowIndex) => (
+                                <tr key={rowIndex}>
+                                    {columns.map((column, colIndex) => (
+                                        <td key={colIndex}>
+                                            {column.selector(row)}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan={columns.length} className="text-center py-4">
+                                    <div className="empty-state">
+                                        <i className="fas fa-inbox fa-2x mb-2"></i>
+                                        <p>No records to display</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {filteredData.length > 0 && renderPagination()}
         </div>
     );
 };
