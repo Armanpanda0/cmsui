@@ -15,6 +15,11 @@ import {
 
 import "./EmployeeAddEdit.css";
 import Datatable from "../../datatable/Datatable";
+import { 
+  deleteExperience, 
+  getExperienceByEmpId,
+  saveAllExperience as saveAllExperienceApi
+} from "../../service/contractEmpService";
 
 const EmployeeAddEdit = () => {
 
@@ -37,171 +42,29 @@ const EmployeeAddEdit = () => {
   // ================= BASIC FORM =================
 
   const [basicForm, setBasicForm] = useState({
-
     empName: "",
     gender: "",
     dob: "",
     maritalStatus: "",
     phoneNo: "",
-
     adhaarNo: "",
     panNo: "",
     epfNo: "",
     esicNo: "",
-
     presentAddress: "",
     permanentAddress: "",
     previousAddress: "",
-
     presentStatus: "",
     permanentStatus: "",
     previousStatus: "",
-
     bankName: "",
     bankAccountNo: "",
     ifscCode: "",
-
     skillTypeId: "",
     desigId: "",
-
   });
 
-  // ================= EDIT MODE =================
-
-  useEffect(() => {
-
-    if (editData) {
-
-      setBasicForm({
-
-        empName: editData.empName || "",
-        gender: editData.gender || "",
-        dob: editData.dob?.split("T")[0] || "",
-        maritalStatus: editData.maritalStatus || "",
-        phoneNo: editData.phoneNo || "",
-
-        adhaarNo: editData.adhaarNo || "",
-        panNo: editData.panNo || "",
-        epfNo: editData.epfNo || "",
-        esicNo: editData.esicNo || "",
-
-        presentAddress: editData.presentAddress || "",
-        permanentAddress: editData.permanentAddress || "",
-        previousAddress: editData.previousAddress || "",
-
-        presentStatus: editData.presentStatus || "",
-        permanentStatus: editData.permanentStatus || "",
-        previousStatus: editData.previousStatus || "",
-
-        bankName: editData.bankName || "",
-        bankAccountNo: editData.bankAccountNo || "",
-        ifscCode: editData.ifscCode || "",
-
-        skillTypeId: editData.skillTypeId || "",
-        desigId: editData.desigId || "",
-
-      });
-    }
-
-  }, [editData]);
-
-  // ================= HANDLE CHANGE =================
-
-  const handleChange = (e) => {
-
-    setBasicForm({
-      ...basicForm,
-      [e.target.name]: e.target.value,
-    });
-
-  };
-
-  // ================= SAVE BASIC =================
-
-  const saveBasic = async () => {
-
-    const confirmResult = await Swal.fire({
-      icon: "question",
-      title: editData ? "Update this employee?" : "Add this employee?",
-      text: editData
-        ? "Are you sure you want to update this employee's details?"
-        : "Are you sure you want to add this new employee?",
-      showCancelButton: true,
-      confirmButtonText: editData ? "Yes, update" : "Yes, add",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#4338ca",
-      cancelButtonColor: "#94a3b8",
-    });
-
-    if (!confirmResult.isConfirmed) {
-      return;
-    }
-
-    try {
-
-      const payload = editData
-        ? { ...basicForm, contractEmpId: contractEmpId }
-        : basicForm;
-
-      const res = await fetch(
-        `http://${window.location.hostname}:8089/api/contractEmp/save`,
-        {
-          method: editData ? "PUT" : "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify(payload),
-        }
-      );
-
-      const data = await res.json();
-
-      setContractEmpId(data.contractEmpId);
-
-      if (editData) {
-
-        // EDIT MODE: stay on the same page
-        await Swal.fire({
-          icon: "success",
-          title: "Updated!",
-          text: "Employee details updated successfully.",
-          confirmButtonColor: "#4338ca",
-        });
-
-      } else {
-
-        // ADD MODE: go back to the list page
-        await Swal.fire({
-          icon: "success",
-          title: "Saved!",
-          text: "Employee added successfully.",
-          confirmButtonColor: "#4338ca",
-        });
-
-        navigate("/contract");
-
-      }
-
-    } catch (error) {
-
-      console.error(error);
-
-      Swal.fire({
-        icon: "error",
-        title: "Save Failed",
-        text: "Something went wrong while saving. Please try again.",
-        confirmButtonColor: "#dc2626",
-      });
-
-    }
-
-  };
-
   // ================= EDUCATION STATE =================
-
-  // ================= EDUCATION STATE (multi-row) =================
 
   const emptyEducationRow = () => ({
     tempId: `new-${Date.now()}-${Math.random()}`,
@@ -214,6 +77,54 @@ const EmployeeAddEdit = () => {
   });
 
   const [educationRows, setEducationRows] = useState([]);
+
+  // ================= EXPERIENCE STATE (MOVED TO TOP LEVEL) =================
+
+  const [experienceList, setExperienceList] = useState([]);
+  const [isSavingExperience, setIsSavingExperience] = useState(false);
+  const [categoryList, setCategoryList] = useState([]);
+
+  // ================= EMPTY EXPERIENCE ROW =================
+  const emptyExperienceRow = () => ({
+    tempId: `exp-${Date.now()}-${Math.random()}`,
+    experienceId: null,
+    companyName: "",
+    fromDate: "",
+    toDate: "",
+    categoryId: "",
+    currentlyWorking: false,
+  });
+
+  // ================= EDIT MODE =================
+
+  useEffect(() => {
+    if (editData) {
+      setBasicForm({
+        empName: editData.empName || "",
+        gender: editData.gender || "",
+        dob: editData.dob?.split("T")[0] || "",
+        maritalStatus: editData.maritalStatus || "",
+        phoneNo: editData.phoneNo || "",
+        adhaarNo: editData.adhaarNo || "",
+        panNo: editData.panNo || "",
+        epfNo: editData.epfNo || "",
+        esicNo: editData.esicNo || "",
+        presentAddress: editData.presentAddress || "",
+        permanentAddress: editData.permanentAddress || "",
+        previousAddress: editData.previousAddress || "",
+        presentStatus: editData.presentStatus || "",
+        permanentStatus: editData.permanentStatus || "",
+        previousStatus: editData.previousStatus || "",
+        bankName: editData.bankName || "",
+        bankAccountNo: editData.bankAccountNo || "",
+        ifscCode: editData.ifscCode || "",
+        skillTypeId: editData.skillTypeId || "",
+        desigId: editData.desigId || "",
+      });
+    }
+  }, [editData]);
+
+  // ================= FETCH EDUCATION =================
 
   const fetchEducationList = async () => {
     try {
@@ -238,12 +149,133 @@ const EmployeeAddEdit = () => {
     }
   };
 
+  // ================= FETCH EXPERIENCE LIST =================
+
+  const fetchExperienceList = async () => {
+    if (!contractEmpId) return;
+    try {
+      const response = await getExperienceByEmpId(contractEmpId);
+      if (response.data) {
+        const rowsWithTempId = response.data.map((row) => ({
+          tempId: `exp-existing-${row.experienceId}`,
+          experienceId: row.experienceId,
+          companyName: row.companyName || "",
+          fromDate: row.fromDate?.split("T")[0] || "",
+          toDate: row.toDate?.split("T")[0] || "",
+          categoryId: row.categoryId || "",
+          currentlyWorking: row.toDate === null || false,
+        }));
+        setExperienceList(rowsWithTempId);
+      }
+    } catch (error) {
+      console.error('Error fetching experience:', error);
+    }
+  };
+
+  // ================= FETCH CATEGORIES =================
+
+  const fetchCategories = async () => {
+    try {
+      setCategoryList([
+        { categoryId: 1, categoryName: 'Software Engineer' },
+        { categoryId: 2, categoryName: 'Senior Developer' },
+        { categoryId: 3, categoryName: 'Team Lead' },
+        { categoryId: 4, categoryName: 'Project Manager' },
+        { categoryId: 5, categoryName: 'Designer' },
+        { categoryId: 6, categoryName: 'QA Engineer' },
+        { categoryId: 7, categoryName: 'DevOps Engineer' },
+      ]);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    }
+  };
+
+  // ================= USE EFFECTS =================
+
   useEffect(() => {
     if (contractEmpId) {
       fetchEducationList();
+      fetchExperienceList();
+      fetchCategories();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contractEmpId]);
+
+  // ================= HANDLE CHANGE =================
+
+  const handleChange = (e) => {
+    setBasicForm({
+      ...basicForm,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  // ================= SAVE BASIC =================
+
+  const saveBasic = async () => {
+    const confirmResult = await Swal.fire({
+      icon: "question",
+      title: editData ? "Update this employee?" : "Add this employee?",
+      text: editData
+        ? "Are you sure you want to update this employee's details?"
+        : "Are you sure you want to add this new employee?",
+      showCancelButton: true,
+      confirmButtonText: editData ? "Yes, update" : "Yes, add",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#4338ca",
+      cancelButtonColor: "#94a3b8",
+    });
+
+    if (!confirmResult.isConfirmed) {
+      return;
+    }
+
+    try {
+      const payload = editData
+        ? { ...basicForm, contractEmpId: contractEmpId }
+        : basicForm;
+
+      const res = await fetch(
+        `http://${window.location.hostname}:8089/api/contractEmp/save`,
+        {
+          method: editData ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await res.json();
+      setContractEmpId(data.contractEmpId);
+
+      if (editData) {
+        await Swal.fire({
+          icon: "success",
+          title: "Updated!",
+          text: "Employee details updated successfully.",
+          confirmButtonColor: "#4338ca",
+        });
+      } else {
+        await Swal.fire({
+          icon: "success",
+          title: "Saved!",
+          text: "Employee added successfully.",
+          confirmButtonColor: "#4338ca",
+        });
+        navigate("/contract");
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: "Something went wrong while saving. Please try again.",
+        confirmButtonColor: "#dc2626",
+      });
+    }
+  };
+
+  // ================= EDUCATION HANDLERS =================
 
   const addEducationRow = () => {
     setEducationRows([...educationRows, emptyEducationRow()]);
@@ -258,9 +290,7 @@ const EmployeeAddEdit = () => {
   };
 
   const removeEducationRow = async (tempId, educationId) => {
-
     if (educationId) {
-
       const confirmResult = await Swal.fire({
         icon: "warning",
         title: "Delete this education record?",
@@ -296,7 +326,6 @@ const EmployeeAddEdit = () => {
   };
 
   const saveAllEducation = async () => {
-
     if (educationRows.length === 0) {
       Swal.fire({
         icon: "info",
@@ -323,7 +352,6 @@ const EmployeeAddEdit = () => {
     }
 
     try {
-
       const payload = educationRows.map((row) => ({
         ...(row.educationId ? { educationId: row.educationId } : {}),
         contractEmpId: contractEmpId,
@@ -351,7 +379,6 @@ const EmployeeAddEdit = () => {
       });
 
       fetchEducationList();
-
     } catch (error) {
       console.error(error);
       Swal.fire({
@@ -362,38 +389,149 @@ const EmployeeAddEdit = () => {
     }
   };
 
+  // ================= EXPERIENCE HANDLERS =================
+
+  // ADD EXPERIENCE ROW
+  const addExperienceRow = () => {
+    setExperienceList([...experienceList, emptyExperienceRow()]);
+  };
+
+  // HANDLE EXPERIENCE CHANGE
+  const handleExperienceChange = (tempId, field, value) => {
+    setExperienceList(
+      experienceList.map((row) =>
+        row.tempId === tempId ? { ...row, [field]: value } : row
+      )
+    );
+  };
+
+  // REMOVE EXPERIENCE ROW
+  const removeExperienceRow = async (tempId, experienceId) => {
+    if (experienceId) {
+      const confirmResult = await Swal.fire({
+        icon: "warning",
+        title: "Delete this experience record?",
+        text: "This will permanently remove it from the database.",
+        showCancelButton: true,
+        confirmButtonText: "Yes, delete",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#dc2626",
+        cancelButtonColor: "#94a3b8",
+      });
+
+      if (!confirmResult.isConfirmed) {
+        return;
+      }
+
+      try {
+        await deleteExperience(experienceId);
+        await fetchExperienceList();
+        return;
+      } catch (error) {
+        console.error(error);
+        Swal.fire({
+          icon: "error",
+          title: "Delete Failed",
+          confirmButtonColor: "#dc2626",
+        });
+        return;
+      }
+    }
+
+    setExperienceList(experienceList.filter((row) => row.tempId !== tempId));
+  };
+
+  // SAVE ALL EXPERIENCE
+  const saveAllExperience = async () => {
+    // Validation
+    const isValid = experienceList.every(exp => 
+      exp.companyName && exp.fromDate && exp.categoryId
+    );
+
+    if (!isValid) {
+      await Swal.fire({
+        icon: 'warning',
+        title: 'Incomplete Data',
+        text: 'Please fill all required fields (Company Name, From Date, Category)',
+        confirmButtonColor: '#4338ca'
+      });
+      return;
+    }
+
+    const confirmResult = await Swal.fire({
+      icon: "question",
+      title: "Save all experience records?",
+      text: `This will save ${experienceList.length} record(s) to the database.`,
+      showCancelButton: true,
+      confirmButtonText: "Yes, save all",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#4338ca",
+      cancelButtonColor: "#94a3b8",
+    });
+
+    if (!confirmResult.isConfirmed) {
+      return;
+    }
+
+    setIsSavingExperience(true);
+
+    try {
+      const payload = experienceList.map((row) => ({
+        ...(row.experienceId ? { experienceId: row.experienceId } : {}),
+        contractEmpId: contractEmpId,
+        companyName: row.companyName,
+        fromDate: row.fromDate,
+        toDate: row.currentlyWorking ? null : row.toDate,
+        categoryId: row.categoryId,
+        isActive: 1
+      }));
+
+      const response = await saveAllExperienceApi(payload);
+      
+      if (response.status === 200 || response.status === 201) {
+        await Swal.fire({
+          icon: 'success',
+          title: 'Saved!',
+          text: 'All experience records saved successfully.',
+          confirmButtonColor: '#4338ca'
+        });
+        await fetchExperienceList();
+      }
+    } catch (error) {
+      console.error('Error saving experience:', error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Save Failed',
+        text: error.message || 'Failed to save experience details',
+        confirmButtonColor: '#dc2626'
+      });
+    } finally {
+      setIsSavingExperience(false);
+    }
+  };
+
   // ================= RENDER SECTION =================
 
   const renderSection = () => {
 
     switch (activeSection) {
 
-      // ================= BASIC =================
+      // ================= BASIC INFORMATION =================
 
       case "Basic Information":
-
         return (
-
           <div className="glass-card">
-
             <div className="section-header">
               <FaUser />
               <h4>Employee Basic Information</h4>
             </div>
 
-            {/* PERSONAL */}
-
+            {/* PERSONAL INFORMATION */}
             <div className="section-box">
-
-              <h5 className="mini-title">
-                Personal Information
-              </h5>
-
+              <h5 className="mini-title">Personal Information</h5>
               <div className="row">
-
                 <div className="col-md-4 mb-3">
                   <label>Employee Name</label>
-
                   <input
                     type="text"
                     name="empName"
@@ -406,31 +544,20 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-4 mb-3">
                   <label>Gender</label>
-
                   <select
                     name="gender"
                     value={basicForm.gender}
                     onChange={handleChange}
                     className="form-control custom-input"
                   >
-                    <option value="">
-                      Select Gender
-                    </option>
-
-                    <option value="Male">
-                      Male
-                    </option>
-
-                    <option value="Female">
-                      Female
-                    </option>
-
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
                   </select>
                 </div>
 
                 <div className="col-md-4 mb-3">
                   <label>Date Of Birth</label>
-
                   <input
                     type="date"
                     name="dob"
@@ -442,7 +569,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-4 mb-3">
                   <label>Phone Number</label>
-
                   <input
                     type="text"
                     name="phoneNo"
@@ -455,45 +581,26 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-4 mb-3">
                   <label>Marital Status</label>
-
                   <select
                     name="maritalStatus"
                     value={basicForm.maritalStatus}
                     onChange={handleChange}
                     className="form-control custom-input"
                   >
-                    <option value="">
-                      Select Status
-                    </option>
-
-                    <option value="Single">
-                      Single
-                    </option>
-
-                    <option value="Married">
-                      Married
-                    </option>
-
+                    <option value="">Select Status</option>
+                    <option value="Single">Single</option>
+                    <option value="Married">Married</option>
                   </select>
                 </div>
-
               </div>
-
             </div>
 
-            {/* GOVT */}
-
+            {/* GOVERNMENT DETAILS */}
             <div className="section-box">
-
-              <h5 className="mini-title">
-                Government Details
-              </h5>
-
+              <h5 className="mini-title">Government Details</h5>
               <div className="row">
-
                 <div className="col-md-3 mb-3">
                   <label>Aadhar Number</label>
-
                   <input
                     type="text"
                     name="adhaarNo"
@@ -505,7 +612,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-3 mb-3">
                   <label>PAN Number</label>
-
                   <input
                     type="text"
                     name="panNo"
@@ -517,7 +623,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-3 mb-3">
                   <label>EPF Number</label>
-
                   <input
                     type="text"
                     name="epfNo"
@@ -529,7 +634,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-3 mb-3">
                   <label>ESIC Number</label>
-
                   <input
                     type="text"
                     name="esicNo"
@@ -538,71 +642,54 @@ const EmployeeAddEdit = () => {
                     className="form-control custom-input"
                   />
                 </div>
-
               </div>
-
             </div>
 
-            {/* ADDRESS */}
-
+            {/* ADDRESS INFORMATION */}
             <div className="section-box">
-
-              <h5 className="mini-title">
-                Address Information
-              </h5>
-
+              <h5 className="mini-title">Address Information</h5>
               <div className="row">
-
                 <div className="col-md-4 mb-3">
                   <label>Present Address</label>
-
                   <textarea
                     name="presentAddress"
                     value={basicForm.presentAddress}
                     onChange={handleChange}
                     className="form-control custom-input"
+                    rows="2"
                   />
                 </div>
 
                 <div className="col-md-4 mb-3">
                   <label>Permanent Address</label>
-
                   <textarea
                     name="permanentAddress"
                     value={basicForm.permanentAddress}
                     onChange={handleChange}
                     className="form-control custom-input"
+                    rows="2"
                   />
                 </div>
 
                 <div className="col-md-4 mb-3">
                   <label>Previous Address</label>
-
                   <textarea
                     name="previousAddress"
                     value={basicForm.previousAddress}
                     onChange={handleChange}
                     className="form-control custom-input"
+                    rows="2"
                   />
                 </div>
-
               </div>
-
             </div>
 
-            {/* BANK */}
-
+            {/* BANK INFORMATION */}
             <div className="section-box">
-
-              <h5 className="mini-title">
-                Bank Information
-              </h5>
-
+              <h5 className="mini-title">Bank Information</h5>
               <div className="row">
-
                 <div className="col-md-4 mb-3">
                   <label>Bank Name</label>
-
                   <input
                     type="text"
                     name="bankName"
@@ -614,7 +701,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-4 mb-3">
                   <label>Account Number</label>
-
                   <input
                     type="text"
                     name="bankAccountNo"
@@ -626,7 +712,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-4 mb-3">
                   <label>IFSC Code</label>
-
                   <input
                     type="text"
                     name="ifscCode"
@@ -635,24 +720,15 @@ const EmployeeAddEdit = () => {
                     className="form-control custom-input"
                   />
                 </div>
-
               </div>
-
             </div>
 
-            {/* PROFESSIONAL */}
-
+            {/* PROFESSIONAL INFORMATION */}
             <div className="section-box">
-
-              <h5 className="mini-title">
-                Professional Information
-              </h5>
-
+              <h5 className="mini-title">Professional Information</h5>
               <div className="row">
-
                 <div className="col-md-6 mb-3">
                   <label>Skill Type ID</label>
-
                   <input
                     type="text"
                     name="skillTypeId"
@@ -664,7 +740,6 @@ const EmployeeAddEdit = () => {
 
                 <div className="col-md-6 mb-3">
                   <label>Designation ID</label>
-
                   <input
                     type="text"
                     name="desigId"
@@ -673,137 +748,77 @@ const EmployeeAddEdit = () => {
                     className="form-control custom-input"
                   />
                 </div>
-
               </div>
-
             </div>
 
-            {/* BUTTON */}
-
+            {/* SAVE BUTTON */}
             <div className="text-center mt-4">
-
-              <button
-                className="save-btn"
-                onClick={saveBasic}
-              >
-                <FaSave />
-                Save Employee
+              <button className="save-btn" onClick={saveBasic}>
+                <FaSave /> Save Employee
               </button>
-
             </div>
-
           </div>
-
         );
 
       // ================= EDUCATION =================
 
       case "Education Details":
-
-        // ================= EDUCATION COLUMNS =================
-
         const educationColumns = [
-
-          {
-            name: "Education",
-            selector: (row) => row.education,
-            width: "18%",
-          },
-          {
-            name: "University",
-            selector: (row) => row.university,
-            width: "20%",
-          },
-          {
-            name: "Year",
-            selector: (row) => row.yop,
-            width: "12%",
-          },
-          {
-            name: "Subject",
-            selector: (row) => row.subject,
-            width: "18%",
-          },
-          {
-            name: "Percentage",
-            selector: (row) => row.percentage,
-            width: "14%",
-          },
-          {
-            name: "Action",
-            selector: (row) => row.action,
-            width: "10%",
-            align: "text-center",
-          },
-
+          { name: "Education", selector: (row) => row.education, width: "18%" },
+          { name: "University", selector: (row) => row.university, width: "20%" },
+          { name: "Year", selector: (row) => row.yop, width: "12%" },
+          { name: "Subject", selector: (row) => row.subject, width: "18%" },
+          { name: "Percentage", selector: (row) => row.percentage, width: "14%" },
+          { name: "Action", selector: (row) => row.action, width: "10%", align: "text-center" },
         ];
 
-        // ================= MAP EDUCATION ROWS =================
-
         const mapEducationData = () => {
-
           return educationRows.map((row) => ({
-
             education: (
               <input
                 type="text"
                 className="custom-input"
                 value={row.education}
-                onChange={(e) =>
-                  handleEducationRowChange(row.tempId, "education", e.target.value)
-                }
+                onChange={(e) => handleEducationRowChange(row.tempId, "education", e.target.value)}
                 placeholder="e.g. B.Tech"
               />
             ),
-
             university: (
               <input
                 type="text"
                 className="custom-input"
                 value={row.university}
-                onChange={(e) =>
-                  handleEducationRowChange(row.tempId, "university", e.target.value)
-                }
+                onChange={(e) => handleEducationRowChange(row.tempId, "university", e.target.value)}
                 placeholder="University"
               />
             ),
-
             yop: (
               <input
                 type="text"
                 className="custom-input"
                 value={row.yop}
-                onChange={(e) =>
-                  handleEducationRowChange(row.tempId, "yop", e.target.value)
-                }
+                onChange={(e) => handleEducationRowChange(row.tempId, "yop", e.target.value)}
                 placeholder="2020"
               />
             ),
-
             subject: (
               <input
                 type="text"
                 className="custom-input"
                 value={row.subject}
-                onChange={(e) =>
-                  handleEducationRowChange(row.tempId, "subject", e.target.value)
-                }
+                onChange={(e) => handleEducationRowChange(row.tempId, "subject", e.target.value)}
                 placeholder="Subject"
               />
             ),
-
             percentage: (
               <input
                 type="text"
                 className="custom-input"
                 value={row.percentage}
-                onChange={(e) =>
-                  handleEducationRowChange(row.tempId, "percentage", e.target.value)
-                }
+                onChange={(e) => handleEducationRowChange(row.tempId, "percentage", e.target.value)}
                 placeholder="78.5"
               />
             ),
-
             action: (
               <button
                 className="reset-btn"
@@ -813,294 +828,255 @@ const EmployeeAddEdit = () => {
                 Remove
               </button>
             ),
-
           }));
-
         };
 
         return (
-
           <div className="glass-card">
-
-            <div
-              className="section-header"
-              style={{ justifyContent: "space-between" }}
-            >
+            <div className="section-header" style={{ justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                 <FaGraduationCap />
                 <h4>Education Details</h4>
               </div>
-
-              <button
-                className="add-btn"
-                onClick={addEducationRow}
-                style={{ marginBottom: 0 }}
-                title="Add Row"
-              >
+              <button className="add-btn" onClick={addEducationRow} style={{ marginBottom: 0 }} title="Add Row">
                 +
               </button>
             </div>
 
             {educationRows.length === 0 ? (
-
-              <p className="empty-text">
-                No education rows yet. Click "+ Add Row" to start.
-              </p>
-
+              <p className="empty-text">No education rows yet. Click "+ Add Row" to start.</p>
             ) : (
-
               <>
-
-                <Datatable
-                  columns={educationColumns}
-                  data={mapEducationData()}
-                />
-
+                <Datatable columns={educationColumns} data={mapEducationData()} />
                 <div className="text-center mt-4">
-
                   <button className="save-btn" onClick={saveAllEducation}>
-                    <FaSave />
-                    {" "}Submit All
+                    <FaSave /> Submit All
                   </button>
-
                 </div>
-
               </>
-
             )}
-
           </div>
-
         );
 
       // ================= EXPERIENCE =================
 
       case "Experience Details":
+        const experienceColumns = [
+          { name: "Company Name", selector: (row) => row.companyName, width: "25%" },
+          { name: "Designation", selector: (row) => row.designation, width: "20%" },
+          { name: "From Date", selector: (row) => row.fromDate, width: "15%" },
+          { name: "To Date", selector: (row) => row.toDate, width: "15%" },
+          { name: "Action", selector: (row) => row.action, width: "15%", align: "text-center" },
+        ];
+
+        const mapExperienceData = () => {
+          return experienceList.map((row) => ({
+            companyName: (
+              <input
+                type="text"
+                className="custom-input"
+                value={row.companyName}
+                onChange={(e) => handleExperienceChange(row.tempId, "companyName", e.target.value)}
+                placeholder="e.g. Google"
+              />
+            ),
+            designation: (
+              <select
+                className="custom-input"
+                value={row.categoryId || ''}
+                onChange={(e) => handleExperienceChange(row.tempId, "categoryId", e.target.value)}
+              >
+                <option value="">Select</option>
+                <option value="1">Software Engineer</option>
+                <option value="2">Senior Developer</option>
+                <option value="3">Team Lead</option>
+                <option value="4">Project Manager</option>
+                <option value="5">Designer</option>
+                <option value="6">QA Engineer</option>
+                <option value="7">DevOps Engineer</option>
+              </select>
+            ),
+            fromDate: (
+              <input
+                type="date"
+                className="custom-input"
+                value={row.fromDate || ''}
+                onChange={(e) => handleExperienceChange(row.tempId, "fromDate", e.target.value)}
+              />
+            ),
+            toDate: (
+              <input
+                type="date"
+                className="custom-input"
+                value={row.toDate || ''}
+                onChange={(e) => handleExperienceChange(row.tempId, "toDate", e.target.value)}
+                disabled={row.currentlyWorking}
+              />
+            ),
+            action: (
+              <div className="d-flex gap-2 align-items-center justify-content-center">
+                <button
+                  className="reset-btn"
+                  style={{ padding: "4px 10px", fontSize: "12px" }}
+                  onClick={() => removeExperienceRow(row.tempId, row.experienceId)}
+                >
+                  Remove
+                </button>
+                <div className="form-check">
+                  <input
+                    type="checkbox"
+                    className="form-check-input"
+                    id={`currentlyWorking-${row.tempId}`}
+                    checked={row.currentlyWorking || false}
+                    onChange={(e) => {
+                      handleExperienceChange(row.tempId, 'currentlyWorking', e.target.checked);
+                      if (e.target.checked) {
+                        handleExperienceChange(row.tempId, 'toDate', '');
+                      }
+                    }}
+                  />
+                  <label className="form-check-label text-white" htmlFor={`currentlyWorking-${row.tempId}`}>
+                    Current
+                  </label>
+                </div>
+              </div>
+            ),
+          }));
+        };
 
         return (
-
           <div className="glass-card">
+            <div className="section-header" style={{ justifyContent: "space-between" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <FaBriefcase />
+                <h4>Experience Details</h4>
+              </div>
+              <button 
+                className="add-btn" 
+                onClick={addExperienceRow} 
+                style={{ marginBottom: 0 }} 
+                title="Add Row"
+                disabled={!contractEmpId}
+              >
+                +
+              </button>
+            </div>
 
-            <h4>
-              Experience Details
-            </h4>
-
-            <button
-              className="save-btn mt-3"
-              disabled={!contractEmpId}
-            >
-              + Add Experience
-            </button>
-
+            {experienceList.length === 0 ? (
+              <p className="empty-text">No experience rows yet. Click "+" to start.</p>
+            ) : (
+              <>
+                <Datatable columns={experienceColumns} data={mapExperienceData()} />
+                <div className="text-center mt-4">
+                  <button className="save-btn" onClick={saveAllExperience} disabled={isSavingExperience}>
+                    {isSavingExperience ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2"></span>
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <FaSave /> Submit All
+                      </>
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
-
         );
 
       // ================= FAMILY =================
 
       case "Family Details":
-
         return (
-
           <div className="glass-card">
-
-            <h4>
-              Family Details
-            </h4>
-
-            <button
-              className="save-btn mt-3"
-              disabled={!contractEmpId}
-            >
+            <h4>Family Details</h4>
+            <button className="save-btn mt-3" disabled={!contractEmpId}>
               + Add Family
             </button>
-
           </div>
-
         );
 
       // ================= SOCIAL =================
 
       case "Social Details":
-
         return (
-
           <div className="glass-card">
-
-            <h4>
-              Social Details
-            </h4>
-
-            <button
-              className="save-btn mt-3"
-              disabled={!contractEmpId}
-            >
+            <h4>Social Details</h4>
+            <button className="save-btn mt-3" disabled={!contractEmpId}>
               + Add Social
             </button>
-
           </div>
-
         );
 
       // ================= FOREIGN =================
 
       case "Foreign Employee Details":
-
         return (
-
           <div className="glass-card">
-
-            <h4>
-              Foreign Employee Details
-            </h4>
-
-            <button
-              className="save-btn mt-3"
-              disabled={!contractEmpId}
-            >
+            <h4>Foreign Employee Details</h4>
+            <button className="save-btn mt-3" disabled={!contractEmpId}>
               + Add Foreign
             </button>
-
           </div>
-
         );
 
       default:
-
         return null;
-
     }
-
   };
 
   // ================= SIDEBAR =================
 
   const sections = [
-
-    {
-      name: "Basic Information",
-      icon: <FaUser />
-    },
-
-    {
-      name: "Education Details",
-      icon: <FaGraduationCap />
-    },
-
-    {
-      name: "Experience Details",
-      icon: <FaBriefcase />
-    },
-
-    {
-      name: "Family Details",
-      icon: <FaUsers />
-    },
-
-    {
-      name: "Social Details",
-      icon: <FaShareAlt />
-    },
-
-    {
-      name: "Foreign Employee Details",
-      icon: <FaGlobe />
-    },
-
+    { name: "Basic Information", icon: <FaUser /> },
+    { name: "Education Details", icon: <FaGraduationCap /> },
+    { name: "Experience Details", icon: <FaBriefcase /> },
+    { name: "Family Details", icon: <FaUsers /> },
+    { name: "Social Details", icon: <FaShareAlt /> },
+    { name: "Foreign Employee Details", icon: <FaGlobe /> },
   ];
 
   // ================= RETURN =================
 
   return (
-
     <>
-
       <Navbar />
-
       <div className="employee-page">
-
-        {/* HEADER */}
-
         <div className="employee-header">
-
           <div className="header-left">
-
-            <h1 className="employee-title">
-              Contract Employee Management
-            </h1>
-
-            <p className="employee-subtitle">
-              Manage all employee details in one place
-            </p>
-
+            <h1 className="employee-title">Contract Employee Management</h1>
+            <p className="employee-subtitle">Manage all employee details in one place</p>
           </div>
-
         </div>
-
-        {/* MAIN */}
 
         <div className="container-fluid">
-
           <div className="row">
-
-            {/* SIDEBAR */}
-
             <div className="col-md-3">
-
               <div className="sidebar-glass">
-
-                {
-
-                  sections.map((sec) => (
-
-                    <button
-                      key={sec.name}
-                      className={`sidebar-btn ${
-                        activeSection === sec.name
-                          ? "active-sidebar"
-                          : ""
-                      }`}
-                      onClick={() => setActiveSection(sec.name)}
-                      disabled={
-                        !contractEmpId &&
-                        sec.name !== "Basic Information"
-                      }
-                    >
-
-                      <span className="sidebar-icon">
-                        {sec.icon}
-                      </span>
-
-                      {sec.name}
-
-                    </button>
-
-                  ))
-
-                }
-
+                {sections.map((sec) => (
+                  <button
+                    key={sec.name}
+                    className={`sidebar-btn ${activeSection === sec.name ? "active-sidebar" : ""}`}
+                    onClick={() => setActiveSection(sec.name)}
+                    disabled={!contractEmpId && sec.name !== "Basic Information"}
+                  >
+                    <span className="sidebar-icon">{sec.icon}</span>
+                    {sec.name}
+                  </button>
+                ))}
               </div>
-
             </div>
-
-            {/* CONTENT */}
 
             <div className="col-md-9">
-
               {renderSection()}
-
             </div>
-
           </div>
-
         </div>
-
       </div>
-
     </>
-
   );
-
 };
 
 export default EmployeeAddEdit;
