@@ -18,7 +18,10 @@ import Datatable from "../../datatable/Datatable";
 import { 
   deleteExperience, 
   getExperienceByEmpId,
-  saveAllExperience as saveAllExperienceApi
+  saveAllExperience as saveAllExperienceApi,
+  getFamilyByEmpId,
+  saveAllFamily as saveAllFamilyApi,
+  deleteFamily
 } from "../../service/contractEmpService";
 
 const EmployeeAddEdit = () => {
@@ -510,6 +513,173 @@ const EmployeeAddEdit = () => {
     }
   };
 
+  // ================= ***********FAMILY STATE************* =================
+
+const [familyList, setFamilyList] = useState([]);
+const [isSavingFamily, setIsSavingFamily] = useState(false);
+
+const emptyFamilyRow = () => ({
+  tempId: `fam-${Date.now()}-${Math.random()}`,
+  familyId: null,
+  familyName: "",
+  contactNo: "",
+  relation: "",
+  age: "",
+  maritalStatus: "",
+  occupationalDetails: "",
+});
+
+// ================= FETCH FAMILY LIST =================
+
+const fetchFamilyList = async () => {
+  if (!contractEmpId) return;
+  try {
+    const response = await getFamilyByEmpId(contractEmpId);
+    if (response.data) {
+      const rowsWithTempId = response.data.map((row) => ({
+        tempId: `fam-existing-${row.familyId}`,
+        familyId: row.familyId,
+        familyName: row.familyName || "",
+        contactNo: row.contactNo || "",
+        relation: row.relation || "",
+        age: row.age ?? "",
+        maritalStatus: row.maritalStatus || "",
+        occupationalDetails: row.occupationalDetails || "",
+      }));
+      setFamilyList(rowsWithTempId);
+    }
+  } catch (error) {
+    console.error('Error fetching family details:', error);
+  }
+};
+
+// ================= FAMILY HANDLERS =================
+
+const addFamilyRow = () => {
+  setFamilyList([...familyList, emptyFamilyRow()]);
+};
+
+const handleFamilyChange = (tempId, field, value) => {
+  setFamilyList(
+    familyList.map((row) =>
+      row.tempId === tempId ? { ...row, [field]: value } : row
+    )
+  );
+};
+
+const removeFamilyRow = async (tempId, familyId) => {
+  if (familyId) {
+    const confirmResult = await Swal.fire({
+      icon: "warning",
+      title: "Delete this family record?",
+      text: "This will permanently remove it from the database.",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#94a3b8",
+    });
+
+    if (!confirmResult.isConfirmed) {
+      return;
+    }
+
+    try {
+      await deleteFamily(familyId);
+      await fetchFamilyList();
+      return;
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: "error",
+        title: "Delete Failed",
+        confirmButtonColor: "#dc2626",
+      });
+      return;
+    }
+  }
+
+  setFamilyList(familyList.filter((row) => row.tempId !== tempId));
+};
+
+const saveAllFamily = async () => {
+  if (familyList.length === 0) {
+    Swal.fire({
+      icon: "info",
+      title: "Nothing to save",
+      text: "Add at least one family row first.",
+      confirmButtonColor: "#4338ca",
+    });
+    return;
+  }
+
+  const isValid = familyList.every(
+    (row) => row.familyName && row.relation
+  );
+
+  if (!isValid) {
+    await Swal.fire({
+      icon: 'warning',
+      title: 'Incomplete Data',
+      text: 'Please fill all required fields (Name, Relation)',
+      confirmButtonColor: '#4338ca'
+    });
+    return;
+  }
+
+  const confirmResult = await Swal.fire({
+    icon: "question",
+    title: "Save all family records?",
+    text: `This will save ${familyList.length} record(s) to the database.`,
+    showCancelButton: true,
+    confirmButtonText: "Yes, save all",
+    cancelButtonText: "Cancel",
+    confirmButtonColor: "#4338ca",
+    cancelButtonColor: "#94a3b8",
+  });
+
+  if (!confirmResult.isConfirmed) {
+    return;
+  }
+
+  setIsSavingFamily(true);
+
+  try {
+    const payload = familyList.map((row) => ({
+      ...(row.familyId ? { familyId: row.familyId } : {}),
+      contractEmpId: contractEmpId,
+      familyName: row.familyName,
+      contactNo: row.contactNo,
+      relation: row.relation,
+      age: row.age ? parseInt(row.age, 10) : null,
+      maritalStatus: row.maritalStatus,
+      occupationalDetails: row.occupationalDetails,
+      isActive: 1,
+    }));
+
+    const response = await saveAllFamilyApi(payload);
+
+    if (response.status === 200 || response.status === 201) {
+      await Swal.fire({
+        icon: 'success',
+        title: 'Saved!',
+        text: 'All family records saved successfully.',
+        confirmButtonColor: '#4338ca'
+      });
+      await fetchFamilyList();
+    }
+  } catch (error) {
+    console.error('Error saving family details:', error);
+    Swal.fire({
+      icon: 'error',
+      title: 'Save Failed',
+      text: error.message || 'Failed to save family details',
+      confirmButtonColor: '#dc2626'
+    });
+  } finally {
+    setIsSavingFamily(false);
+  }
+};
   // ================= RENDER SECTION =================
 
   const renderSection = () => {
@@ -988,15 +1158,142 @@ const EmployeeAddEdit = () => {
 
       // ================= FAMILY =================
 
-      case "Family Details":
-        return (
-          <div className="glass-card">
-            <h4>Family Details</h4>
-            <button className="save-btn mt-3" disabled={!contractEmpId}>
-              + Add Family
+
+      
+     // ================= FAMILY =================
+
+case "Family Details":
+  const familyColumns = [
+    { name: "Name", selector: (row) => row.familyName, width: "18%" },
+    { name: "Relation", selector: (row) => row.relation, width: "15%" },
+    { name: "Age", selector: (row) => row.age, width: "10%" },
+    { name: "Contact No", selector: (row) => row.contactNo, width: "15%" },
+    { name: "Marital Status", selector: (row) => row.maritalStatus, width: "15%" },
+    { name: "Occupation", selector: (row) => row.occupationalDetails, width: "17%" },
+    { name: "Action", selector: (row) => row.action, width: "10%", align: "text-center" },
+  ];
+
+  const mapFamilyData = () => {
+    return familyList.map((row) => ({
+      familyName: (
+        <input
+          type="text"
+          className="custom-input"
+          value={row.familyName}
+          onChange={(e) => handleFamilyChange(row.tempId, "familyName", e.target.value)}
+          placeholder="Full Name"
+        />
+      ),
+      relation: (
+        <select
+          className="custom-input"
+          value={row.relation || ''}
+          onChange={(e) => handleFamilyChange(row.tempId, "relation", e.target.value)}
+        >
+          <option value="">Select</option>
+          <option value="Father">Father</option>
+          <option value="Mother">Mother</option>
+          <option value="Spouse">Spouse</option>
+          <option value="Son">Son</option>
+          <option value="Daughter">Daughter</option>
+          <option value="Sibling">Sibling</option>
+          <option value="Guardian">Guardian</option>
+        </select>
+      ),
+      age: (
+        <input
+          type="number"
+          className="custom-input"
+          value={row.age}
+          onChange={(e) => handleFamilyChange(row.tempId, "age", e.target.value)}
+          placeholder="Age"
+          min="0"
+        />
+      ),
+      contactNo: (
+        <input
+          type="text"
+          className="custom-input"
+          value={row.contactNo}
+          onChange={(e) => handleFamilyChange(row.tempId, "contactNo", e.target.value)}
+          placeholder="Contact Number"
+        />
+      ),
+      maritalStatus: (
+        <select
+          className="custom-input"
+          value={row.maritalStatus || ''}
+          onChange={(e) => handleFamilyChange(row.tempId, "maritalStatus", e.target.value)}
+        >
+          <option value="">Select</option>
+          <option value="Single">Single</option>
+          <option value="Married">Married</option>
+          <option value="Widowed">Widowed</option>
+          <option value="Divorced">Divorced</option>
+        </select>
+      ),
+      occupationalDetails: (
+        <input
+          type="text"
+          className="custom-input"
+          value={row.occupationalDetails}
+          onChange={(e) => handleFamilyChange(row.tempId, "occupationalDetails", e.target.value)}
+          placeholder="Occupation"
+        />
+      ),
+      action: (
+        <button
+          className="reset-btn"
+          style={{ padding: "6px 12px" }}
+          onClick={() => removeFamilyRow(row.tempId, row.familyId)}
+        >
+          Remove
+        </button>
+      ),
+    }));
+  };
+
+  return (
+    <div className="glass-card">
+      <div className="section-header" style={{ justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <FaUsers />
+          <h4>Family Details</h4>
+        </div>
+        <button
+          className="add-btn"
+          onClick={addFamilyRow}
+          style={{ marginBottom: 0 }}
+          title="Add Row"
+          disabled={!contractEmpId}
+        >
+          +
+        </button>
+      </div>
+
+      {familyList.length === 0 ? (
+        <p className="empty-text">No family records yet. Click "+" to start.</p>
+      ) : (
+        <>
+          <Datatable columns={familyColumns} data={mapFamilyData()} />
+          <div className="text-center mt-4">
+            <button className="save-btn" onClick={saveAllFamily} disabled={isSavingFamily}>
+              {isSavingFamily ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <FaSave /> Submit All
+                </>
+              )}
             </button>
           </div>
-        );
+        </>
+      )}
+    </div>
+  );
 
       // ================= SOCIAL =================
 
