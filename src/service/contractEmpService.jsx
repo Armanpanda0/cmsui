@@ -70,3 +70,45 @@ export const deleteExperience = async (experienceId) => {
         throw error;
     }
 };
+
+
+// ================= Family API CALLS =================
+// Get family details by employee ID
+export const getFamilyByEmpId = async (contractEmpId) => {
+    try {
+        const response = await axios.get(
+            `${API_URL}api/family/get-by-emp/${contractEmpId}`
+        );
+        return response;
+    } catch (error) {
+        console.error('Error fetching family details:', error);
+        throw error;
+    }
+};
+
+// Save all family records
+export const saveAllFamily = async (familyList) => {
+    try {
+        const response = await axios.post(
+            `${API_URL}api/family/save-all`,
+            familyList
+        );
+        return response;
+    } catch (error) {
+        console.error('Error saving family details:', error);
+        throw error;
+    }
+};
+
+// Delete family record by ID
+export const deleteFamily = async (familyId) => {
+    try {
+        const response = await axios.delete(
+            `${API_URL}api/family/delete/${familyId}`
+        );
+        return response;
+    } catch (error) {
+        console.error('Error deleting family details:', error);
+        throw error;
+    }
+};
